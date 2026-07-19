@@ -1,0 +1,50 @@
+# GRPO config for code generation. Consumed by train/train_grpo.py.
+
+# A code-specialized small base gives GRPO real ability to amplify. Start small
+# (1.5B/3B) so your first runs are cheap; scale up only after the reward curve rises.
+base_model: Qwen/Qwen2.5-Coder-3B-Instruct
+
+# --- data ---
+train_split: train
+train_limit: null          # cap problems for a quick run, e.g. 500
+
+# --- QLoRA (same idea as the medical project: 4-bit base + small adapters) ---
+load_in_4bit: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+
+# --- GRPO core ---
+num_generations: 8         # group size: attempts per problem (the "G" in GRPO)
+temperature: 1.0           # high -> diverse attempts -> learning signal
+max_prompt_length: 1024
+max_completion_length: 1024
+beta: 0.04                 # KL leash to the reference model (anti-gibberish)
+
+# --- optimization (note: LR is TINY vs supervised FT) ---
+learning_rate: 1.0e-6
+per_device_train_batch_size: 8   # should be a multiple of num_generations
+gradient_accumulation_steps: 4
+num_train_epochs: 1
+max_steps: -1              # or set a step cap for a short run
+warmup_ratio: 0.03
+bf16: true
+gradient_checkpointing: true
+
+# --- reward sandbox ---
+reward_timeout_s: 6.0
+reward_workers: 8
+
+# --- generation backend ---
+# vLLM makes RL feasible (generation dominates cost). Requires the vllm extra.
+# Set false to fall back to plain transformers generation (much slower).
+use_vllm: true
+
+# --- logging / saving ---
+output_dir: outputs/qwen-coder-grpo
+logging_steps: 1
+save_steps: 100
+report_to: none            # "wandb" to watch the reward curve live
+run_name: qwen-coder-grpo
+seed: 42

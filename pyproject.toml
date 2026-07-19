@@ -1,0 +1,29 @@
+[project]
+name = "grpo-code-reasoning"
+version = "0.1.0"
+description = "Train a small model with GRPO to write Python that passes unit tests"
+requires-python = ">=3.10"
+
+# The sandbox + reward + local verification (scripts/selftest_sandbox.py,
+# scripts/verify_dataset.py) run with ZERO extra deps beyond `datasets`.
+# Training (train/) needs the GPU stack below; install it only on the GPU box.
+dependencies = [
+    "datasets>=2.20",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# GPU-only: the GRPO training loop.
+train = [
+    "torch>=2.4",
+    "transformers>=4.46",
+    "trl>=0.12",          # provides GRPOTrainer
+    "peft>=0.13",         # QLoRA adapters
+    "bitsandbytes>=0.44", # 4-bit base model
+    "accelerate>=0.34",
+    "vllm>=0.6",          # fast generation during RL (dominates cost)
+]
+eval = ["torch>=2.4", "transformers>=4.46", "vllm>=0.6"]
+
+[tool.setuptools]
+packages = ["sandbox", "rewards"]
